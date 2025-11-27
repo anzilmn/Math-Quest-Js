@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Math Quest: Unlock the Treasure</title>
+<style>
+body {
+  background: linear-gradient(135deg, #2b1055, #7597de);
+  font-family: Arial, sans-serif;
+  text-align: center;
+  color: #fff;
+}
+.container {
+  margin-top: 40px;
+}
+.box {
+  background: rgba(255,255,255,0.1);
+  padding: 25px;
+  display: inline-block;
+  border-radius: 12px;
+  width: 350px;
+  box-shadow: 0 0 15px #fff;
+}
+input {
+  width: 80%;
+  height: 35px;
+  font-size: 20px;
+  margin-top: 10px;
+  border-radius: 8px;
+  border: none;
+  text-align: center;
+}
+button {
+  margin-top: 15px;
+  padding: 10px 30px;
+  background: gold;
+  border: none;
+  border-radius: 10px;
+  font-size: 20px;
+  cursor: pointer;
+}
+#treasure {
+  font-size: 80px;
+  display: none;
+  animation: pop 1s ease;
+}
+#bossModal {
+  display:none;
+  position:fixed;
+  top:0; left:0;
+  width:100%; height:100%;
+  background: rgba(0,0,0,0.8);
+  justify-content:center;
+  align-items:center;
+  color:white;
+  font-size:24px;
+  flex-direction:column;
+}
+#bossModal button {
+  padding:10px 25px;
+  margin-top:15px;
+  font-size:20px;
+  background:#ffdf5b;
+  color:#000;
+  border:none;
+  border-radius:8px;
+  cursor:pointer;
+}
+@keyframes pop {
+  0%{transform:scale(0);}100%{transform:scale(1);}
+}
+</style>
+</head>
+<body>
+<h1>🏆 Math Quest: Unlock the Treasure 🏆</h1>
+<p id="level">Level: 1</p>
+<p id="timer">Time Left: 15s</p>
+<p id="score">Score: 0</p>
+<div class="container">
+  <div class="box">
+    <h2 id="question">Loading...</h2>
+    <input type="number" id="answer" placeholder="Enter answer">
+    <button onclick="submitAnswer()">Submit</button>
+  </div>
+</div>
+<h1 id="treasure">💰 Treasure Unlocked!</h1>
+<div id="bossModal">
+  <h2>🔥 Boss Level! Solve 5 questions in 10s 🔥</h2>
+  <p id="bossQuestion">?</p>
+  <input type="number" id="bossAnswer" placeholder="Answer">
+  <button onclick="submitBossAnswer()">Submit</button>
+</div>
+<audio id="correctSound" src="https://www.soundjay.com/buttons/beep-07a.mp3"></audio>
+<audio id="winSound" src="https://www.soundjay.com/misc/sounds/bell-ringing-05.mp3"></audio>
+<script>
+let level = 1, score = 0, correctAnswer, timeLeft = 15, timer;
+let bossLevel = false, bossTime = 10, bossCount = 0;
+function startGame() {
+  generateQuestion();
+  timer = setInterval(() => {
+    timeLeft--;
+    document.getElementById("timer").innerText = "Time Left: " + timeLeft + "s";
+    if (timeLeft <= 0) { clearInterval(timer); gameOver(); }
+  }, 1000);
+}
+function generateQuestion() {
+  let a = Math.floor(Math.random() * 10) + level;
+  let b = Math.floor(Math.random() * 10) + level;
+  let operations = ["+","-","×"];
+  let op = operations[Math.floor(Math.random() * operations.length)];
+  if (op === "+") correctAnswer = a + b;
+  if (op === "-") correctAnswer = a - b;
+  if (op === "×") correctAnswer = a * b;
+  document.getElementById("question").innerHTML = `${a} ${op} ${b} = ?`;
+}
+function submitAnswer() {
+  let ans = document.getElementById("answer").value;
+  if(ans == correctAnswer){
+    document.getElementById("correctSound").play();
+    score += 10;
+    level++;
+    timeLeft += 5;
+    document.getElementById("score").innerHTML = "Score: " + score;
+    document.getElementById("level").innerHTML = "Level: " + level;
+    if(level % 5 === 0) unlockTreasure();
+    if(level % 10 === 0) startBossLevel();
+    generateQuestion();
+    document.getElementById("answer").value = "";
+  }
+}
+function unlockTreasure() {
+  document.getElementById("treasure").style.display = "block";
+  document.getElementById("winSound").play();
+  setTimeout(()=>{ document.getElementById("treasure").style.display = "none"; },3000);
+}
+
+function startBossLevel(){
+  bossLevel = true; bossCount=0; bossTime=10;
+  clearInterval(timer);
+  document.getElementById("bossModal").style.display="flex";
+  generateBossQuestion();
+  let bossTimer = setInterval(()=>{
+    bossTime--;
+    document.getElementById("timer").innerText = "Boss Time: " + bossTime + "s";
+    if(bossTime <= 0){
+      clearInterval(bossTimer);
+      bossLevel=false;
+      document.getElementById("bossModal").style.display="none";
+      alert("Boss Failed! Proceeding to next normal level.");
+      startGame();
+    }
+  },1000);
+}
+function generateBossQuestion(){
+  let a = Math.floor(Math.random()*10)+level;
+  let b = Math.floor(Math.random()*10)+level;
+  let operations = ["+","-","×"];
+  let op = operations[Math.floor(Math.random()*3)];
+  if(op=="+") correctAnswer = a+b;
+  if(op=="-") correctAnswer = a-b;
+  if(op=="×") correctAnswer = a*b;
+  document.getElementById("bossQuestion").innerText = `${a} ${op} ${b} = ?`;
+}
+function submitBossAnswer(){
+  let ans = document.getElementById("bossAnswer").value;
+  if(ans == correctAnswer){
+    document.getElementById("correctSound").play();
+    score += 20;
+    bossCount++;
+    document.getElementById("score").innerText = score;
+    if(bossCount >=5){
+      bossLevel=false;
+      document.getElementById("bossModal").style.display="none";
+      unlockTreasure();
+      alert("Boss Cleared! +20 points per correct answer");
+      startGame();
+    } else { generateBossQuestion(); }
+  }
+  document.getElementById("bossAnswer").value="";
+}
+function gameOver(){
+  alert("⏳ Time Up! Final Score: " + score);
+  location.reload();
+}
+startGame();
+</script>
+</body>
+</html>
